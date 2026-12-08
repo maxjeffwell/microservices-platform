@@ -52,6 +52,18 @@ metadata:
     strimzi.io/node-pools: enabled
     strimzi.io/kraft: enabled
 spec:
+  # 2026-12-08: Kafka Exporter = consumer-group lag and topic offsets (the broker's own
+  # metrics do not include lag). A small separate pod that talks the Kafka protocol to the
+  # broker; no JMX involved. Kept in step with devops-portfolio-manager k8s/kafka/kafka.yaml.
+  kafkaExporter:
+    groupRegex: .*
+    topicRegex: .*
+    resources:
+      limits:
+        memory: 128Mi
+      requests:
+        cpu: 20m
+        memory: 64Mi
   kafka:
     version: 4.1.1
     # 2026-12-08: Strimzi Metrics Reporter (in-process Prometheus endpoint on port 9404,

@@ -45,7 +45,7 @@ spec:
                     values: [elitedesk, m720q, m920s]
       containers:
         - name: auth-service
-          image: docker.io/maxjeffwell/vertex-platform-auth-service:20261201-054355-7b13e80
+          image: docker.io/maxjeffwell/vertex-platform-auth-service:20261210-091451-cd25a5d
           imagePullPolicy: Always
           ports:
             - containerPort: 3001

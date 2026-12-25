@@ -27,6 +27,10 @@ spec:
       labels:
         app: auth-service
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
@@ -45,6 +49,8 @@ spec:
                     values: [elitedesk, m720q, m920s]
       containers:
         - name: auth-service
+          securityContext:
+            allowPrivilegeEscalation: false
           image: docker.io/maxjeffwell/vertex-platform-auth-service:20261215-224539-4cef294
           imagePullPolicy: Always
           ports:

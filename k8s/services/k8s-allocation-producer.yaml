@@ -64,7 +64,7 @@ spec:
         runAsUser: 1001
       containers:
         - name: k8s-allocation-producer
-          image: docker.io/maxjeffwell/vertex-platform-k8s-allocation-producer:20261225-083404-fd8cdfe
+          image: docker.io/maxjeffwell/vertex-platform-k8s-allocation-producer:20261225-084616-676d067
           imagePullPolicy: Always
           ports:
             - containerPort: 3006

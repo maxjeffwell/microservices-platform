@@ -29,6 +29,13 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
+      volumes:
+      - name: scratch-0
+        emptyDir:
+          sizeLimit: 64Mi
+      - name: scratch-1
+        emptyDir:
+          sizeLimit: 64Mi
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
@@ -40,6 +47,14 @@ spec:
         - name: analytics-service
           securityContext:
             allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1001
+            readOnlyRootFilesystem: true
+          volumeMounts:
+          - name: scratch-0
+            mountPath: /tmp
+          - name: scratch-1
+            mountPath: /app/logs
           image: docker.io/maxjeffwell/vertex-platform-analytics-service:20261225-084616-676d067
           imagePullPolicy: Always
           ports:

@@ -1,0 +1,127 @@
+# Network policies for the vertex-platform namespace (2026-12-25).
+# auth-service and analytics-service are reachable from the internet through
+# Traefik, so the namespace is default-deny and each pod gets only what it
+# was seen using over 7 days, cross-checked against its configuration.
+# kube-router matches egress after DNAT: Service addresses do not work in
+# ipBlock rules, so in-cluster targets are named by namespace and port and
+# the Kubernetes API by the addresses of the three servers.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: vertex-platform
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# Every pod: DNS, and HTTPS to the internet (never to private ranges).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-and-internet-https
+  namespace: vertex-platform
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]
+      ports:
+        - { port: 443, protocol: TCP }
+---
+# auth-service: Traefik in; Redis and the PostgreSQL pooler out.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: auth-service
+  namespace: vertex-platform
+spec:
+  podSelector:
+    matchLabels: { app: auth-service }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports:
+        - { port: 3001, protocol: TCP }
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: default }
+      ports:
+        - { port: 6379, protocol: TCP }
+    - to:
+        - ipBlock: { cidr: 192.168.50.60/32 }
+      ports:
+        - { port: 6432, protocol: TCP }
+---
+# analytics-service: Traefik in; Redis, Kafka and InfluxDB out.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: analytics-service
+  namespace: vertex-platform
+spec:
+  podSelector:
+    matchLabels: { app: analytics-service }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports:
+        - { port: 3005, protocol: TCP }
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: default }
+      ports:
+        - { port: 6379, protocol: TCP }
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: microservices }
+      ports:
+        - { port: 9092, protocol: TCP }
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+          podSelector:
+            matchLabels: { app: influxdb }
+      ports:
+        - { port: 8086, protocol: TCP }
+---
+# k8s-allocation-producer: nothing in; the Kubernetes API and Kafka out.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: k8s-allocation-producer
+  namespace: vertex-platform
+spec:
+  podSelector:
+    matchLabels: { app: k8s-allocation-producer }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock: { cidr: 100.64.0.2/32 }
+        - ipBlock: { cidr: 100.64.0.8/32 }
+        - ipBlock: { cidr: 100.64.0.11/32 }
+      ports:
+        - { port: 6443, protocol: TCP }
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: microservices }
+      ports:
+        - { port: 9092, protocol: TCP }

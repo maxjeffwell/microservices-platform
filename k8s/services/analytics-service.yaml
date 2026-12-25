@@ -25,6 +25,10 @@ spec:
       labels:
         app: analytics-service
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
@@ -34,6 +38,8 @@ spec:
               app: analytics-service
       containers:
         - name: analytics-service
+          securityContext:
+            allowPrivilegeEscalation: false
           image: docker.io/maxjeffwell/vertex-platform-analytics-service:20261215-224539-4cef294
           imagePullPolicy: Always
           ports:
